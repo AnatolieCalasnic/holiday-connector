@@ -1,0 +1,29 @@
+name: SBOM and vulnerability scan
+
+# Builds a Docker image per service, creates an SBOM (Syft) and scans it (Grype).
+# The logic lives in https://github.com/TimothyThijsen/sbom-pipeline, pinned to a commit SHA.
+# For now it only reports. It does not block the build.
+
+on:
+  push:
+    branches: [ci/sbom-scan]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  sbom-scan:
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [holidayadapter, holidayprocessor]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: TimothyThijsen/sbom-pipeline@1f92cc0bf561e3d61af82eba7e1abdab86836161
+        with:
+          image-name: ${{ matrix.service }}
+          # The finished versions of both services live in _reference/ and have a Dockerfile.
+          context: _reference/${{ matrix.service }}
